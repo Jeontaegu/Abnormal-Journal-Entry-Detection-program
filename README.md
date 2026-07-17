@@ -5,6 +5,12 @@
 본 프로젝트는 회계 감사 및 내부통제 업무의 효율성을 높이기 위해 기획된 규칙 기반(Rule-based) 이상 전표 탐지 웹 대시보드 시뮬레이터입니다.
 총계정원장(General Ledger) 데이터에서 부정위험(Fraud Risk)이 높거나 회계 처리 오류가 의심되는 전표를 자동으로 필터링하고 직관적으로 시각화합니다.
 
+##스크린샷
+
+<img width="977" height="905" alt="스크린샷 2026-07-17 095515" src="https://github.com/user-attachments/assets/2d2a2f04-a241-45f3-a96a-3ebf074aeb73" />
+<img width="972" height="906" alt="스크린샷 2026-07-17 095553" src="https://github.com/user-attachments/assets/bb0b1aec-0375-47db-afb0-1ecbad0acd2e" />
+
+
 ✨ 핵심 기능 (탐지 시나리오)
 
 실제 회계법인 및 내부감사팀에서 중점적으로 살펴보는 4가지 핵심 감사 규칙을 적용했습니다.
