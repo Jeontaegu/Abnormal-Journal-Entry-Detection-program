@@ -1,6 +1,6 @@
-📊 저널 엔트리 테스트 프로그램 - 이상 전표 탐지 프로그램 (Abnormal Journal Entry Detection Program)
+# 📊 저널 엔트리 테스트 프로그램 - 이상 전표 탐지 프로그램 (Abnormal Journal Entry Detection Program)
 
-📝 프로젝트 소개
+# 📝 프로젝트 소개
 
 본 프로젝트는 회계 감사 및 내부통제 업무의 효율성을 높이기 위해 기획된 규칙 기반(Rule-based) 이상 전표 탐지 웹 대시보드 시뮬레이터입니다.
 총계정원장(General Ledger) 데이터에서 부정위험(Fraud Risk)이 높거나 회계 처리 오류가 의심되는 전표를 자동으로 필터링하고 직관적으로 시각화합니다.
