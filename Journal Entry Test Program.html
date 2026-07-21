@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger Sentinel — AI 이상 전표 탐지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0F1C;
+    --bg-2:#0D1420;
+    --panel:#111927;
+    --panel-2:#0E1521;
+    --border:#1E2A3D;
+    --border-soft:#182234;
+    --text-1:#E8ECF4;
+    --text-2:#8C96AC;
+    --text-3:#5B6478;
+    --brand:#5B8DFF;
+    --brand-dim:#274580;
+    --brand-glow:rgba(91,141,255,0.18);
+    --ok:#34D399;
+    --r1:#F87171; /* 경영진 기말 입력 */
+    --r2:#FBBF24; /* 비영업일 */
+    --r3:#C084FC; /* 매출 상대과목 */
+    --r4:#38BDF8; /* 매입채무 상대과목 */
+    --radius-lg:16px;
+    --radius-md:10px;
+    --radius-sm:6px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 12% -10%, rgba(91,141,255,0.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(192,132,252,0.06), transparent 55%),
+      var(--bg);
+    color:var(--text-1);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
+  .disp{font-family:'Space Grotesk',sans-serif;}
+  a,button{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:4px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px;
+    border-bottom:1px solid var(--border-soft);
+    background:rgba(10,15,28,0.7);
+    backdrop-filter:blur(10px);
+    position:sticky; top:0; z-index:40;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:32px; height:32px; border-radius:9px;
+    background:linear-gradient(140deg, var(--brand), #7C5CFF);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.06), 0 6px 18px -6px var(--brand-glow);
+  }
+  .brand-mark svg{width:17px; height:17px;}
+  .brand-name{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16.5px; letter-spacing:0.01em;}
+  .brand-name .sub{color:var(--text-2); font-weight:500; font-size:12px; display:block; margin-top:1px; letter-spacing:.02em;}
+  .topbar-right{display:flex; align-items:center; gap:14px;}
+  .engine-pill{
+    display:flex; align-items:center; gap:7px;
+    padding:7px 12px; border-radius:999px;
+    background:var(--panel); border:1px solid var(--border);
+    font-size:12.5px; color:var(--text-2);
+  }
+  .engine-dot{width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(52,211,153,0.15);}
+  .avatar{
+    width:32px; height:32px; border-radius:50%;
+    background:linear-gradient(140deg,#2B3550,#1A2436);
+    border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; color:var(--text-2); font-weight:600;
+  }
+
+  .wrap{max-width:1180px; margin:0 auto; padding:40px 28px 80px;}
+
+  /* ---------- Hero ---------- */
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    color:var(--brand); font-size:12.5px; font-weight:600;
+    letter-spacing:.08em; text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{content:''; width:14px; height:1px; background:var(--brand);}
+  h1{
+    font-family:'Space Grotesk',sans-serif; font-weight:700;
+    font-size:clamp(28px,4vw,38px); line-height:1.15;
+    margin:0 0 12px; letter-spacing:-0.01em;
+  }
+  .lede{color:var(--text-2); font-size:15.5px; line-height:1.65; max-width:640px; margin:0 0 34px;}
+
+  /* ---------- KPI grid ---------- */
+  .kpi-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:14px;
+    margin-bottom:36px;
+  }
+  .kpi{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:var(--radius-lg); padding:20px 20px 18px;
+    position:relative; overflow:hidden;
+  }
+  .kpi::after{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(160deg, rgba(255,255,255,0.03), transparent 40%);
+  }
+  .kpi-label{font-size:12.5px; color:var(--text-2); font-weight:500; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;}
+  .kpi-icon{width:16px; height:16px; color:var(--text-3);}
+  .kpi-value{font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; letter-spacing:-0.01em;}
+  .kpi-value.alert{color:#FCA5A5;}
+  .kpi-foot{font-size:12px; color:var(--text-3); margin-top:6px;}
+
+  /* ---------- Rules panel ---------- */
+  .panel{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:var(--radius-lg); padding:24px 24px 22px; margin-bottom:28px;
+  }
+  .panel-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:8px;}
+  .panel-title{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:16px;}
+  .panel-hint{font-size:12.5px; color:var(--text-3);}
+
+  .rules-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+  .rule-card{
+    border:1px solid var(--border-soft); border-radius:var(--radius-md);
+    background:var(--panel-2); padding:16px; transition:border-color .2s, background .2s;
+  }
+  .rule-card[data-on="true"]{border-color:var(--rule-color); background:color-mix(in srgb, var(--rule-color) 7%, var(--panel-2));}
+  .rule-top{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:10px;}
+  .rule-icon{
+    width:30px; height:30px; border-radius:8px; flex:none;
+    display:flex; align-items:center; justify-content:center;
+    background:color-mix(in srgb, var(--rule-color) 16%, transparent);
+    color:var(--rule-color);
+  }
+  .rule-icon svg{width:16px; height:16px;}
+  .switch{position:relative; width:36px; height:20px; flex:none;}
+  .switch input{position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:2;}
+  .switch-track{
+    position:absolute; inset:0; border-radius:999px; background:#232E44;
+    border:1px solid var(--border); transition:background .2s, border-color .2s;
+  }
+  .switch-thumb{
+    position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%;
+    background:#C4CCDD; transition:transform .2s, background .2s;
+  }
+  .switch input:checked ~ .switch-track{background:var(--rule-color); border-color:var(--rule-color);}
+  .switch input:checked ~ .switch-thumb{transform:translateX(16px); background:#0A0F1C;}
+  .rule-title{font-size:13.5px; font-weight:600; color:var(--text-1); margin-bottom:5px; line-height:1.35;}
+  .rule-desc{font-size:12px; color:var(--text-2); line-height:1.5; margin-bottom:12px; min-height:34px;}
+  .rule-count{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:11.5px; color:var(--text-3); padding-top:10px; border-top:1px dashed var(--border-soft);
+  }
+  .rule-count b{color:var(--text-1); font-family:'JetBrains Mono',monospace; font-weight:600;}
+
+  /* ---------- Banner ---------- */
+  .banner{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 16px; border-radius:var(--radius-md);
+    background:rgba(91,141,255,0.07); border:1px solid rgba(91,141,255,0.22);
+    color:#AFC3FF; font-size:13px; margin-bottom:20px;
+  }
+  .banner svg{width:15px; height:15px; flex:none;}
+
+  /* ---------- Table ---------- */
+  .table-panel{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:var(--radius-lg); overflow:hidden;
+  }
+  .table-panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 22px; border-bottom:1px solid var(--border-soft);
+  }
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  thead th{
+    text-align:left; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--text-3); padding:12px 20px; background:var(--panel-2);
+    border-bottom:1px solid var(--border-soft); white-space:nowrap;
+  }
+  thead th.num{text-align:right;}
+  tbody td{padding:14px 20px; border-bottom:1px solid var(--border-soft); vertical-align:middle; color:var(--text-2);}
+  tbody tr{transition:background .15s; border-left:3px solid transparent;}
+  tbody tr:hover{background:rgba(255,255,255,0.02);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.flagged{border-left-color:var(--row-color, var(--r1));}
+  td.id{color:var(--text-1); font-family:'JetBrains Mono',monospace; font-weight:600; font-size:13px;}
+  td.date{font-family:'JetBrains Mono',monospace; font-size:12.5px;}
+  td.date .dow{color:var(--text-3); margin-left:4px;}
+  td.user{color:var(--text-1); font-weight:500;}
+  td.amount{text-align:right; font-family:'JetBrains Mono',monospace; color:var(--text-1);}
+  .flow{display:inline-flex; align-items:center; gap:5px; color:var(--text-2); font-size:13px;}
+  .flow svg{width:11px; height:11px; color:var(--text-3);}
+
+  .signals{display:flex; align-items:center; gap:5px;}
+  .sig{width:8px; height:8px; border-radius:50%; background:#232E44; border:1px solid var(--border-soft);}
+  .sig.on{background:var(--dot-color); border-color:var(--dot-color); box-shadow:0 0 0 3px color-mix(in srgb, var(--dot-color) 20%, transparent);}
+  .sig.dim{opacity:.35;}
+
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px;
+  }
+  .status-pill.flag{background:color-mix(in srgb, var(--row-color, var(--r1)) 16%, transparent); color:var(--row-color, var(--r1));}
+  .status-pill.clear{background:rgba(255,255,255,0.04); color:var(--text-3);}
+  .status-pill .dot{width:5px; height:5px; border-radius:50%; background:currentColor;}
+
+  .table-scroll{overflow-x:auto;}
+
+  footer{
+    max-width:1180px; margin:36px auto 0; padding:0 28px;
+    color:var(--text-3); font-size:12px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+
+  @media (max-width:980px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    .rules-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:600px){
+    .wrap{padding:28px 16px 60px;}
+    .kpi-grid{grid-template-columns:1fr 1fr;}
+    .rules-grid{grid-template-columns:1fr;}
+    .topbar{padding:14px 16px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5.5v6c0 5 3.4 8.7 8 10.5 4.6-1.8 8-5.5 8-10.5v-6z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div class="brand-name">Ledger Sentinel
+        <span class="sub">AI 감사 인텔리전스 플랫폼</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="engine-pill"><span class="engine-dot"></span>Isolation Forest 엔진 · 가동중</div>
+      <div class="avatar">감사</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="eyebrow">이상 전표 탐지</div>
+    <h1>결산 시즌, 위험한 전표를<br>사람보다 먼저 찾아냅니다</h1>
+    <p class="lede">4가지 감사 규칙과 머신러닝 이상탐지 모델(Isolation Forest)을 결합해 원장 전체를 스캔하고, 조작·오류 가능성이 있는 전표를 실시간으로 표시합니다.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">총 검토 전표<svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div>
+        <div class="kpi-value" id="kpi-total">12</div>
+        <div class="kpi-foot">2026 회계연도 · 전체 계정</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">탐지된 의심 전표<svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a1.5 1.5 0 0 0 1.3 2.2h17.8a1.5 1.5 0 0 0 1.3-2.2L13.7 3.9a1.5 1.5 0 0 0-2.6 0z"/><path d="M12 9v4M12 16.5h.01"/></svg></div>
+        <div class="kpi-value alert" id="kpi-flagged">0</div>
+        <div class="kpi-foot" id="kpi-rate">탐지율 0%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">탐지 금액 합계<svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div class="kpi-value" id="kpi-amount">₩0</div>
+        <div class="kpi-foot">활성 규칙 기준</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">활성 탐지 규칙<svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div>
+        <div class="kpi-value" id="kpi-rules">0 / 4</div>
+        <div class="kpi-foot">아래에서 조정하세요</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">탐지 규칙</div>
+        <div class="panel-hint">규칙을 켜면 해당 조건에 해당하는 전표가 표에 표시됩니다</div>
+      </div>
+      <div class="rules-grid" id="rules-grid"></div>
+    </div>
+
+    <div class="banner" id="hint-banner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16v-4M12 8h.01"/><circle cx="12" cy="12" r="9"/></svg>
+      <span>현재 활성화된 규칙이 없습니다. 위에서 규칙을 켜면 이상 전표가 자동으로 표시됩니다.</span>
+    </div>
+
+    <div class="table-panel">
+      <div class="table-panel-head">
+        <div class="panel-title" style="font-size:14.5px;">전표 원장</div>
+        <div class="panel-hint" id="table-count">12건 표시 중</div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>전표ID</th>
+              <th>전표일자</th>
+              <th>작성자</th>
+              <th>분개</th>
+              <th class="num">금액(원)</th>
+              <th>신호</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Ledger Sentinel · 시뮬레이션 대시보드</span>
+    <span>데이터는 예시이며 실제 거래를 반영하지 않습니다</span>
+  </footer>
+
+<script>
+  const ledgerData = [
+    { id:'TX-001', date:'2026-12-28', day:'목', user:'CFO',  account:'매출',         counter:'매출채권', amount:50000000, flags:['rule1'] },
+    { id:'TX-002', date:'2026-05-17', day:'일', user:'대리',  account:'복리후생비',   counter:'보통예금', amount:250000,   flags:['rule2'] },
+    { id:'TX-003', date:'2026-10-12', day:'월', user:'과장',  account:'매출',         counter:'선급금',   amount:120000000,flags:['rule3'] },
+    { id:'TX-004', date:'2026-03-15', day:'수', user:'사원',  account:'여비교통비',   counter:'법인카드', amount:15000,    flags:[] },
+    { id:'TX-005', date:'2026-12-30', day:'화', user:'CEO',  account:'지급수수료',   counter:'보통예금', amount:85000000, flags:['rule1'] },
+    { id:'TX-006', date:'2026-07-22', day:'수', user:'과장',  account:'소모품비',     counter:'보통예금', amount:45000,    flags:[] },
+    { id:'TX-007', date:'2026-11-05', day:'목', user:'대리',  account:'복리후생비',   counter:'보통예금', amount:120000,   flags:[] },
+    { id:'TX-008', date:'2026-08-23', day:'토', user:'사원',  account:'상품(매입)',   counter:'가지급금', amount:35000000, flags:['rule2','rule4'] },
+    { id:'TX-009', date:'2026-09-10', day:'목', user:'부장',  account:'매출',         counter:'매출채권', amount:3500000,  flags:[] },
+    { id:'TX-010', date:'2026-04-18', day:'금', user:'대리',  account:'원재료(매입)', counter:'단기대여금',amount:50000000, flags:['rule4'] },
+    { id:'TX-011', date:'2026-06-11', day:'화', user:'사원',  account:'지급수수료',   counter:'보통예금', amount:50000,    flags:[] },
+    { id:'TX-012', date:'2026-02-20', day:'수', user:'과장',  account:'통신비',       counter:'보통예금', amount:80000,    flags:[] },
+  ];
+
+  const ICONS = {
+    rule1:'<path d="M12 2 4 5.5v6c0 5 3.4 8.7 8 10.5 4.6-1.8 8-5.5 8-10.5v-6z"/><path d="M12 8v4l2.5 2.5"/>',
+    rule2:'<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/><path d="m9 15 3-3 3 3"/>',
+    rule3:'<path d="M3 17 9 11l4 4 8-8"/><path d="M15 6h6v6"/>',
+    rule4:'<path d="M3 6h13l3 3H6"/><path d="M21 18H8l-3-3h15"/>',
+  };
+
+  const RULES = [
+    { key:'rule1', color:'var(--r1)', title:'경영진의 기말 전표 입력', desc:'CEO·CFO 등 경영진이 회계기간 마감 직전 3영업일 내 입력한 고액 전표', icon:ICONS.rule1 },
+    { key:'rule2', color:'var(--r2)', title:'비영업일 입력', desc:'주말 또는 공휴일에 등록된 전표 — 정상 업무 외 시간의 입력 이력', icon:ICONS.rule2 },
+    { key:'rule3', color:'var(--r3)', title:'매출 상대과목 오류', desc:'매출 계정의 상대과목이 매출채권·현금성 계정이 아닌 비정형 조합', icon:ICONS.rule3 },
+    { key:'rule4', color:'var(--r4)', title:'매입채무 상대과목 오류', desc:'매입 관련 계정의 상대과목이 통상적인 결제 계정을 벗어난 조합', icon:ICONS.rule4 },
+  ];
+
+  const badgeText = { rule1:'경영진 기말 입력', rule2:'비영업일 입력', rule3:'매출 상대과목 의심', rule4:'매입채무 상대과목 의심' };
+  const fmtWon = n => '₩' + n.toLocaleString('ko-KR');
+
+  function buildRules(){
+    const grid = document.getElementById('rules-grid');
+    grid.innerHTML = RULES.map(r => {
+      const count = ledgerData.filter(row => row.flags.includes(r.key)).length;
+      return `
+      <div class="rule-card" style="--rule-color:${r.color}" data-on="false" id="card-${r.key}">
+        <div class="rule-top">
+          <div class="rule-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${r.icon}</svg></div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-${r.key}" onchange="renderTable()">
+            <span class="switch-track"></span>
+            <span class="switch-thumb"></span>
+          </label>
+        </div>
+        <div class="rule-title">${r.title}</div>
+        <div class="rule-desc">${r.desc}</div>
+        <div class="rule-count">감지 대상 <b>${count}건</b></div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderTable(){
+    const active = {};
+    RULES.forEach(r => {
+      const on = document.getElementById('toggle-'+r.key).checked;
+      active[r.key] = on;
+      document.getElementById('card-'+r.key).dataset.on = on;
+    });
+    const activeCount = RULES.filter(r => active[r.key]).length;
+
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = '';
+    let flaggedCount = 0, flaggedAmount = 0;
+
+    ledgerData.forEach(row => {
+      const activeFlags = row.flags.filter(f => active[f]);
+      const isFlagged = activeFlags.length > 0;
+      if (isFlagged){ flaggedCount++; flaggedAmount += row.amount; }
+
+      const topRule = RULES.find(r => activeFlags[0] === r.key);
+      const rowColor = topRule ? topRule.color : 'var(--r1)';
+
+      const signalsHtml = RULES.map(r => {
+        const hasFlag = row.flags.includes(r.key);
+        const isOn = active[r.key] && hasFlag;
+        const cls = ['sig'];
+        if (isOn) cls.push('on');
+        if (hasFlag && !active[r.key]) cls.push('dim');
+        return `<span class="${cls.join(' ')}" style="--dot-color:${r.color}" title="${badgeText[r.key]}${hasFlag ? (active[r.key] ? ' · 탐지됨' : ' · 규칙 꺼짐') : ' · 해당없음'}"></span>`;
+      }).join('');
+
+      const statusHtml = isFlagged
+        ? `<span class="status-pill flag" style="--row-color:${rowColor}"><span class="dot"></span>${activeFlags.map(f=>badgeText[f]).join(' · ')}</span>`
+        : `<span class="status-pill clear"><span class="dot"></span>정상 전표</span>`;
+
+      const tr = document.createElement('tr');
+      tr.className = isFlagged ? 'flagged' : '';
+      if (isFlagged) tr.style.setProperty('--row-color', rowColor);
+      tr.innerHTML = `
+        <td class="id">${row.id}</td>
+        <td class="date">${row.date}<span class="dow">(${row.day})</span></td>
+        <td class="user">${row.user}</td>
+        <td>
+          <span class="flow">${row.account}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${row.counter}</span>
+        </td>
+        <td class="amount">${fmtWon(row.amount)}</td>
+        <td><div class="signals">${signalsHtml}</div></td>
+        <td>${statusHtml}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('kpi-total').textContent = ledgerData.length;
+    document.getElementById('kpi-flagged').textContent = flaggedCount;
+    document.getElementById('kpi-rate').textContent = '탐지율 ' + Math.round((flaggedCount/ledgerData.length)*100) + '%';
+    document.getElementById('kpi-amount').textContent = fmtWon(flaggedAmount);
+    document.getElementById('kpi-rules').textContent = activeCount + ' / 4';
+    document.getElementById('table-count').textContent = ledgerData.length + '건 중 ' + flaggedCount + '건 탐지';
+    document.getElementById('hint-banner').style.display = activeCount === 0 ? 'flex' : 'none';
+  }
+
+  buildRules();
+  renderTable();
+</script>
+</body>
+</html>
