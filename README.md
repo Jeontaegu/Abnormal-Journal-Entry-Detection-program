@@ -7,8 +7,10 @@
 
 ##스크린샷
 
-<img width="977" height="905" alt="스크린샷 2026-07-17 095515" src="https://github.com/user-attachments/assets/2d2a2f04-a241-45f3-a96a-3ebf074aeb73" />
-<img width="972" height="906" alt="스크린샷 2026-07-17 095553" src="https://github.com/user-attachments/assets/bb0b1aec-0375-47db-afb0-1ecbad0acd2e" />
+<img width="1452" height="842" alt="스크린샷 2026-07-21 131906" src="https://github.com/user-attachments/assets/f5162ec6-0a1b-47dd-89d8-db0fb37802c5" />
+<img width="1377" height="825" alt="스크린샷 2026-07-21 131941" src="https://github.com/user-attachments/assets/097de684-dcaf-4721-b855-0d112c2ca9e0" />
+<img width="1433" height="812" alt="스크린샷 2026-07-21 132004" src="https://github.com/user-attachments/assets/f4b755aa-c29d-4662-906f-2931856db59f" />
+<img width="1396" height="835" alt="스크린샷 2026-07-21 132029" src="https://github.com/user-attachments/assets/e68ce5dc-672b-41d3-ba68-93c487dad520" />
 
 ## 🎯 1. 어떤 문제를 해결하려 했는지 (Problem Statement)
 기업의 재무 및 회계 감사 과정에서 발생하는 수많은 전표를 수작업으로 검토하는 방식은 물리적 시간과 인력의 한계가 있으며, 치명적인 회계 부정이나 인적 오류를 놓칠 위험이 큽니다. 특히 다음과 같은 특수한 형태의 회계 부정 및 이상 징후는 기존의 단순 검토 방식으로는 적발해내기 어렵습니다.
