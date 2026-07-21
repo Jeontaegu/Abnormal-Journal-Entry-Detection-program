@@ -1,4 +1,4 @@
-📊 저널 엔트리 테스트 프로그램 - AI 감사 이상 전표 탐지 대시보드 (Audit Anomaly Detection Dashboard)
+📊 저널 엔트리 테스트 프로그램 - 이상 전표 탐지 대시보드 (Audit Anomaly Detection Dashboard)
 
 📝 프로젝트 소개
 
